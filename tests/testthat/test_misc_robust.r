@@ -149,4 +149,32 @@ test_that("robust() works correctly for 'rma.mv' objects.", {
 
 })
 
+test_that("robust() works correctly for 'rma.mv' objects with moderators.", {
+
+   dat <- dat.assink2016
+   V <- vcalc(vi, cluster=study, obs=esid, data=dat, rho=0.6)
+
+   res1 <- rma.mv(yi, V, mods = ~ 0 + deltype, random = ~ 1 | study/esid, data=dat, test="t", dfs="contain")
+   rob1 <- robust(res1, cluster=study, clubSandwich=TRUE)
+
+   expect_equivalent(coef(rob1), c(-0.29018372, 0.41600632, 0.15985862), tolerance=.tol[["est"]])
+   expect_equivalent(se(rob1), c(0.08234457, 0.09967326, 0.08599616), tolerance=.tol[["se"]])
+   expect_equivalent(rob1$pval, c(0.02248953, 0.00084216, 0.17137464), tolerance=.tol[["pval"]])
+   expect_equivalent(rob1$QM, 40.93357, tolerance=.tol[["test"]])
+   expect_equivalent(rob1$QMp, 0.09977136, tolerance=.tol[["pval"]])
+
+   res2 <- rma.mv(yi, V, mods = ~ deltype, random = ~ 1 | study/esid, data=dat, test="t", dfs="contain")
+   rob2 <- robust(res2, cluster=study, clubSandwich=TRUE)
+
+   rob3 <- anova(rob1, X=rbind(c(-1,1,0), c(-1,0,1)))
+   #predict(rob, newmods=rbind(c(-1,1,0), c(-1,0,1)))
+
+   expect_equivalent(coef(rob2)[-1], rob3$Xb, tolerance=.tol[["est"]])
+   expect_equivalent(se(rob2)[-1], rob3$se, tolerance=.tol[["se"]])
+   expect_equivalent(rob2$pval[-1], rob3$pval, tolerance=.tol[["pval"]])
+   expect_equivalent(rob2$QM, rob3$QM, tolerance=.tol[["test"]])
+   expect_equivalent(rob2$QMp, rob3$QMp, tolerance=.tol[["pval"]])
+
+})
+
 rm(list=ls())

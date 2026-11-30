@@ -19,7 +19,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
                               "PBIT","OR2D","OR2DN","OR2DL",                                                    # 2x2 table transformations to SMDs
                               "MPRD","MPRR","MPOR","MPORC","MPPETO","MPORM",                                    # 2x2 table measures for matched pairs / pre-post data
                               "IRR","IRD","IRSD",                                                               # two-group person-time data (incidence) measures
-                              "MD","POMPMD","SMD","SMDH","SMD1","SMD1H","ROM",                                  # two-group mean/SD measures
+                              "MD","POMPMD","SMD","SMDH","SMD1","SMD1H","ROM","POMPROM",                        # two-group mean/SD measures
                               "VR","CVR",                                                                       # variability ratio, coefficient of variation ratio
                               "RPB","ZPB","RBIS","ZBIS","D2OR","D2ORN","D2ORL",                                 # two-group mean/SD transformations to r_pb, r_bis, and log(OR)
                               "COR","UCOR","ZCOR",                                                              # correlations (raw and r-to-z transformed)
@@ -29,7 +29,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
                               "PR","PLN","PLO","PRZ","PAS","PFT",                                               # single proportions (and transformations thereof)
                               "IR","IRLN","IRS","IRFT",                                                         # single-group person-time (incidence) data (and transformations thereof)
                               "MN","POMPMN","SMN","MNLN","SDLN","CVLN",                                         # mean, single-group standardized mean, log(mean), log(SD), log(CV)
-                              "MC","POMPMC","SMCC","SMCR","SMCRH","SMCRP","SMCRPH","CLESCN","AUCCN","ROMC","VRC","CVRC", # raw/standardized mean change, CLES/AUC, log(ROM), VR, and CVR for dependent samples
+                              "MC","POMPMC","SMCC","SMCR","SMCRH","SMCRP","SMCRPH","CLESCN","AUCCN","ROMC","POMPROMC","VRC","CVRC", # raw/standardized mean change, CLES/AUC, log(ROM), VR, and CVR for dependent samples
                               "ARAW","AHW","ABT",                                                               # alpha (and transformations thereof)
                               "REH","CLES","CLESN","AUC","AUCN",                                                # relative excess heterozygosity, common language effect size / area under the curve
                               "HR","HD",                                                                        # hazard (rate) ratios and differences
@@ -142,7 +142,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
    if (is.element(measure, c("AS","PHI","ZPHI","RTET","ZTET","IRSD","PAS","PFT","IRS","IRFT")) && is.null(addval))
       add <- 0
 
-   if (is.element(measure, c("ROM","VR","CVR","SDLN","CVLN","ROMC","CVRC")) && !is.logical(correct))
+   if (is.element(measure, c("ROM","POMPROM","VR","CVR","SDLN","CVLN","ROMC","POMPROMC","CVRC")) && !is.logical(correct))
       stop(mstyle$stop("Argument 'correct' must be a logical for this measure."))
 
    #########################################################################
@@ -848,7 +848,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
 
       ######################################################################
 
-      if (is.element(measure, c("MD","POMPMD","SMD","SMDH","SMD1","SMD1H","ROM","RPB","ZPB","RBIS","ZBIS","D2OR","D2ORN","D2ORL","VR","CVR"))) {
+      if (is.element(measure, c("MD","POMPMD","SMD","SMDH","SMD1","SMD1H","ROM","POMPROM","RPB","ZPB","RBIS","ZBIS","D2OR","D2ORN","D2ORL","VR","CVR"))) {
 
          m1i  <- .getx("m1i",  mf=mf, data=data, checknumeric=TRUE) # for VR, do not need to supply this
          m2i  <- .getx("m2i",  mf=mf, data=data, checknumeric=TRUE) # for VR, do not need to supply this
@@ -860,8 +860,8 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
          ti   <- .getx("ti",   mf=mf, data=data, checknumeric=TRUE)
          pi   <- .getx("pi",   mf=mf, data=data, checknumeric=TRUE)
          ri   <- .getx("ri",   mf=mf, data=data, checknumeric=TRUE) # point-biserial correlation
-         mini <- .getx("mini", mf=mf, data=data, checknumeric=TRUE) # for POMPMD
-         maxi <- .getx("maxi", mf=mf, data=data, checknumeric=TRUE) # for POMPMD
+         mini <- .getx("mini", mf=mf, data=data, checknumeric=TRUE) # for POMPMD and POMPROM
+         maxi <- .getx("maxi", mf=mf, data=data, checknumeric=TRUE) # for POMPMD and POMPROM
 
          if (is.element(measure, c("SMD","RPB","ZPB","RBIS","ZBIS","D2OR","D2ORN","D2ORL"))) {
 
@@ -908,9 +908,9 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
 
          }
 
-         if (measure == "POMPMD") {
+         if (is.element(measure, c("POMPMD","POMPROM"))) {
 
-            ### for this measure, need m1i, m2i, sd1i, sd2i, n1i, n2i, mini, and maxi
+            ### for these measures, need m1i, m2i, sd1i, sd2i, n1i, n2i, mini, and maxi
 
             if (!.all.specified(m1i, m2i, sd1i, sd2i, n1i, n2i, mini, maxi))
                stop(mstyle$stop("Cannot compute outcomes. Check that all of the required information is specified\n  via the appropriate arguments (i.e., m1i, m2i, sd1i, sd2i, n1i, n2i, mini, maxi)."))
@@ -918,10 +918,11 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
             if (!.equal.length(m1i, m2i, sd1i, sd2i, n1i, n2i, mini, maxi))
                stop(mstyle$stop("Supplied data vectors are not all of the same length."))
 
-            m1i <- 100 * (m1i - mini) / (maxi - mini)
-            m2i <- 100 * (m2i - mini) / (maxi - mini)
-            sd1i <- 100 * sd1i / (maxi - mini)
-            sd2i <- 100 * sd2i / (maxi - mini)
+            rngi <- (maxi - mini)
+            m1i  <- 100 * (m1i - mini) / rngi
+            m2i  <- 100 * (m2i - mini) / rngi
+            sd1i <- 100 * sd1i / rngi
+            sd2i <- 100 * sd2i / rngi
 
          }
 
@@ -1110,10 +1111,10 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
             #vi <- cmi^2 * vi
          }
 
-         ### ratio of means (response ratio)
+         ### ratio of means (response ratio) (raw and POMP version)
          ### to use with pooled SDs, simply set sd1i = sd2i = sdpi or use vtype="HO"
 
-         if (measure == "ROM") {
+         if (is.element(measure, c("ROM","POMPROM"))) {
 
             if (correct) {
                yi <- log(m1i/m2i) + 1/2 * (sd1i^2/(n1i*m1i^2) - sd2i^2/(n2i*m2i^2)) # Lajeunesse, 2015, equation 8
@@ -2422,8 +2423,9 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
             if (!.equal.length(mi, sdi, ni, mini, maxi))
                stop(mstyle$stop("Supplied data vectors are not all of the same length."))
 
-            mi  <- 100 * (mi - mini) / (maxi - mini)
-            sdi <- 100 * sdi / (maxi - mini)
+            rngi <- (maxi - mini)
+            mi   <- 100 * (mi - mini) / rngi
+            sdi  <- 100 * sdi / rngi
 
          }
 
@@ -2532,7 +2534,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
 
       ######################################################################
 
-      if (is.element(measure, c("MC","POMPMC","SMCC","SMCR","SMCRH","SMCRP","SMCRPH","CLESCN","AUCCN","ROMC","VRC","CVRC"))) {
+      if (is.element(measure, c("MC","POMPMC","SMCC","SMCR","SMCRH","SMCRP","SMCRPH","CLESCN","AUCCN","ROMC","POMPROMC","VRC","CVRC"))) {
 
          m1i  <- .getx("m1i",  mf=mf, data=data, checknumeric=TRUE) # for VRC, do not need to supply this
          m2i  <- .getx("m2i",  mf=mf, data=data, checknumeric=TRUE) # for VRC, do not need to supply this
@@ -2560,7 +2562,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
 
          }
 
-         if (measure == "POMPMC") {
+         if (is.element(measure, c("POMPMC","POMPROMC"))) {
 
             ### for this measure, need m1i, m2i, sd1i, sd2i, ni, ri, mini, and maxi
 
@@ -2570,10 +2572,11 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
             if (!.equal.length(m1i, m2i, sd1i, sd2i, ni, ri, mini, maxi))
                stop(mstyle$stop("Supplied data vectors are not all of the same length."))
 
-            m1i <- 100 * (m1i - mini) / (maxi - mini)
-            m2i <- 100 * (m2i - mini) / (maxi - mini)
-            sd1i <- 100 * sd1i / (maxi - mini)
-            sd2i <- 100 * sd2i / (maxi - mini)
+            rngi <- (maxi - mini)
+            m1i  <- 100 * (m1i - mini) / rngi
+            m2i  <- 100 * (m2i - mini) / rngi
+            sd1i <- 100 * sd1i / rngi
+            sd2i <- 100 * sd2i / rngi
 
          }
 
@@ -2641,7 +2644,7 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
             ri   <- .getsubset(ri,   subset)
          }
 
-         if (is.element(measure, c("MC","POMPMC","SMCC","SMCRH","SMCRP","SMCRPH","CLESCN","AUCCN","ROMC","VRC","CVRC"))) {
+         if (is.element(measure, c("MC","POMPMC","SMCC","SMCRH","SMCRP","SMCRPH","CLESCN","AUCCN","ROMC","POMPROMC","VRC","CVRC"))) {
             if (any(c(sd1i, sd2i) < 0, na.rm=TRUE))
                stop(mstyle$stop("One or more standard deviations are negative."))
          }
@@ -2852,10 +2855,10 @@ var.names=c("yi","vi"), add.measure=FALSE, append=TRUE, replace=TRUE, digits, ..
 
          }
 
-         ### ratio of means for pre-post or matched designs (eq. 6 in Lajeunesse, 2011)
+         ### ratio of means for pre-post or matched designs (eq. 6 in Lajeunesse, 2011) (raw and POMP version)
          ### to use with pooled SDs, simply set sd1i = sd2i = sdpi
 
-         if (measure == "ROMC") {
+         if (is.element(measure, c("ROMC","POMPROMC"))) {
 
             if (correct) {
                yi <- log(m1i/m2i) + 1/2 * (sd1i^2/(ni*m1i^2) - sd2i^2/(ni*m2i^2)) # Senior at al., 2020, equation 7

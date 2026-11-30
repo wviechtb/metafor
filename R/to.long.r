@@ -29,7 +29,7 @@ data, slab, subset, add=1/2, to="none", drop00=FALSE, vlong=FALSE, append=TRUE, 
                               "ARAW","AHW","ABT")))                                # alpha (and transformations thereof)
       stop(mstyle$stop("Unknown 'measure' specified."))
 
-   if (is.element(measure, c("VR","CVR","PCOR","ZPCOR","SPCOR","ICC","ZICC","R2","ZR2","R2F","ZR2F","SDLN","CVLN","VRC","POMPMD","POMPMN","POMPMC")))
+   if (is.element(measure, c("VR","CVR","PCOR","ZPCOR","SPCOR","ICC","ZICC","R2","ZR2","R2F","ZR2F","SDLN","CVLN","VRC","POMPMD","POMPMN","POMPMC","POMPROM","POMPROMC")))
       stop(mstyle$stop("Function not available for this outcome measure."))
 
    na.act <- getOption("na.action")

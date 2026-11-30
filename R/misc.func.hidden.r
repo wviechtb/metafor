@@ -887,6 +887,18 @@
                lab <- ifelse(short, "Ratio of Means", "Ratio of Means")
          }
       }
+      if (measure == "POMPROM") {
+         if (identical(transf.char, "FALSE") && identical(atransf.char, "FALSE")) {
+            lab <- ifelse(short, "Log[RoM]", "Log Ratio of POMP Means")
+         } else {
+            lab <- ifelse(short, lab, "Transformed Log Ratio of POMP Means")
+            funlist <- lapply(list(exp, transf.exp.int), deparse)
+            if (any(sapply(funlist, identical, atransf.char)))
+               lab <- ifelse(short, "Ratio of POMP Means", "Ratio of POMP Means (log scale)")
+            if (any(sapply(funlist, identical, transf.char)))
+               lab <- ifelse(short, "Ratio of POMP Means", "Ratio of POMP Means")
+         }
+      }
       if (measure == "RPB") {
          if (identical(transf.char, "FALSE") && identical(atransf.char, "FALSE")) {
             lab <- ifelse(short, "Correlation", "Point-Biserial Correlation Coefficient")
@@ -1231,6 +1243,18 @@
                lab <- ifelse(short, "Ratio of Means", "Ratio of Means (log scale)")
             if (any(sapply(funlist, identical, transf.char)))
                lab <- ifelse(short, "Ratio of Means", "Ratio of Means")
+         }
+      }
+      if (measure == "POMPROMC") {
+         if (identical(transf.char, "FALSE") && identical(atransf.char, "FALSE")) {
+            lab <- ifelse(short, "Log[RoM]", "Log Ratio of POMP Means")
+         } else {
+            lab <- ifelse(short, lab, "Transformed Log Ratio of POMP Means")
+            funlist <- lapply(list(exp, transf.exp.int), deparse)
+            if (any(sapply(funlist, identical, atransf.char)))
+               lab <- ifelse(short, "Ratio of POMP Means", "Ratio of POMP Means (log scale)")
+            if (any(sapply(funlist, identical, transf.char)))
+               lab <- ifelse(short, "Ratio of POMP Means", "Ratio of POMP Means")
          }
       }
       if (measure == "VRC") {
