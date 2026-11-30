@@ -249,6 +249,7 @@ anova.rma <- function(object, object2, btt, X, att, Z, rhs, adjust, digits, refi
 
             QS  <- NA_real_ # need this in case QS cannot be calculated below
             QSp <- NA_real_ # need this in case QSp cannot be calculated below
+            QSdf <- NA_integer_ # need this in case Z is not of full rank
 
             if (rankMatrix(Z) == m) {
 
