@@ -66,6 +66,7 @@ lty, fonts, cex, cex.lab, cex.axis, ...) {
    if (missing(order)) {
       order <- NULL
    } else {
+      order.expr <- substitute(order)
       order <- .getx("order", mf=mf, data=x$data)
    }
 
@@ -542,14 +543,17 @@ lty, fonts, cex, cex.lab, cex.axis, ...) {
          if (length(order) != x$k.all)
             stop(mstyle$stop(paste0("Length of the 'order' argument (", length(order), ") does not correspond to the size of the original dataset (", x$k.all, ").")))
 
-         if (grepl("^order\\(", deparse1(substitute(order)))) {
+         #if (grepl("^order\\(", deparse1(substitute(order)))) {
+         if (is.call(order.expr) && identical(order.expr[[1L]], quote(order))) {
             sort.vec <- order
          } else {
             sort.vec <- order(order, decreasing=decreasing)
          }
 
-         if (!is.null(x$subset))
-            sort.vec <- .getsubset(sort.vec, x$subset) - sum(!x$subset)
+         if (!is.null(x$subset)) {
+            sort.vec <- match(sort.vec, which(x$subset), nomatch=0L)
+            sort.vec <- sort.vec[sort.vec != 0L]
+         }
 
       }
 

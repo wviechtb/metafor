@@ -1,4 +1,4 @@
-# metafor 5.3-5 (2026-11-30)
+# metafor 5.3-6 (2026-12-01)
 
 - added `order="rev"` to `forest.rma()` and `forest.default()`
 
@@ -7,6 +7,10 @@
 - can now also pass just a vector of sampled values to `preddist`
 
 - added `predtype="t<df>"` to manually specify the degrees of freedom for the prediction interval
+
+- added measures `"POMPROM"` and `"POMPROMC"`
+
+- fixed incorrect handling of a variable specified via the `order` argument in `forest.rma()` when `subset` was specified for the fitted model
 
 - improved the documentation a bit
 
