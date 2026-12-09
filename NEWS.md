@@ -12,6 +12,8 @@
 
 - fixed incorrect handling of a variable specified via the `order` argument in `forest.rma()` when `subset` was specified for the fitted model
 
+- `rma.mv()` with a sparse `V` matrix no longer turns `V` into a dense matrix when checking whether `V` is positive definite (the check is now applied to each independent block of `V`) and when computing its checksum (the checksum is unchanged), which reduces memory use and computation time for large datasets
+
 - improved the documentation a bit
 
 # metafor 5.2-1 (2026-09-15)

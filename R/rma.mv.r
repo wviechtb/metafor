@@ -1305,7 +1305,7 @@ cvvc=FALSE, sparse=FALSE, verbose=FALSE, digits, control, ...) {
    ### skipped: even if V is not positive definite, the marginal var-cov matrix can still be; so just check for pd during the optimization
    ### but at least issue a warning, since a fixed-effects model can then not be fitted and there is otherwise no indication why this is the case
 
-   if (!V0 && !.chkpd(V))
+   if (!V0 && !(if (inherits(V, "sparseMatrix")) .chkpd.sparse(V) else .chkpd(V)))
       warning(mstyle$warning("'V' appears to be not positive definite."), call.=FALSE)
 
    ### check ratio of largest to smallest sampling variance
@@ -2715,7 +2715,7 @@ cvvc=FALSE, sparse=FALSE, verbose=FALSE, digits, control, ...) {
                   int.only=int.only, int.incl=int.incl, intercept=intercept, allvipos=allvipos, coef.na=coef.na,
                   yi=yi, vi=vi, V=V, W=A, X=X, yi.f=yi.f, vi.f=vi.f, V.f=V.f, X.f=X.f, W.f=W.f, ni=ni, ni.f=ni.f,
                   M=M, G=G, H=H, hessian=hessian, vvc=vvc, vccon=vccon,
-                  chksumyi=digest::digest(as.vector(yi)), chksumV=digest::digest(as.matrix(V)), chksumX=digest::digest(X),
+                  chksumyi=digest::digest(as.vector(yi)), chksumV=.digestV(V), chksumX=digest::digest(X),
                   ids=ids, not.na=not.na, subset=subset, slab=slab, slab.null=slab.null,
                   measure=measure, method=method, weighted=weighted, optbeta=optbeta, opt.res=opt.res,
                   test=test, dfs=dfs, ddf=ddf, s2w=s2w, btt=btt, m=m,
@@ -2747,7 +2747,7 @@ cvvc=FALSE, sparse=FALSE, verbose=FALSE, digits, control, ...) {
                      QE=QE, QEdf=QEdf, QEp=QEp, QM=QM, QMdf=QMdf, QMp=QMp,
                      k=k, k.f=k.f, k.eff=k.eff, k.all=k.all, p=p, p.eff=p.eff, parms=parms,
                      int.only=int.only, int.incl=int.incl, intercept=intercept,
-                     chksumyi=digest::digest(as.vector(yi)), chksumV=digest::digest(as.matrix(V)), chksumX=digest::digest(X),
+                     chksumyi=digest::digest(as.vector(yi)), chksumV=.digestV(V), chksumX=digest::digest(X),
                      measure=measure, method=method, weighted=weighted, optbeta=optbeta,
                      test=test, dfs=dfs, ddf=ddf, btt=btt, m=m,
                      digits=digits, level=level,
