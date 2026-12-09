@@ -12,7 +12,7 @@
 
 - fixed incorrect handling of a variable specified via the `order` argument in `forest.rma()` when `subset` was specified for the fitted model
 
-- `rma.mv()` with a sparse `V` matrix no longer turns `V` into a dense matrix when checking whether `V` is positive definite (the check is now applied to each independent block of `V`) and when computing its checksum (the checksum is unchanged), which reduces memory use and computation time for large datasets
+- `rma.mv()` with a sparse `V` matrix no longer turns `V` into a dense matrix when checking whether `V` is positive definite (a sparse Cholesky factorization now confirms that `V` is clearly positive definite; otherwise, the dense check is used as before) and when computing its checksum (the checksum is unchanged), which reduces memory use and computation time for large datasets
 
 - improved the documentation a bit
 

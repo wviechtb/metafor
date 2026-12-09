@@ -25,114 +25,120 @@
 
 ############################################################################
 
-### get the non-zero elements (as triplets i, j, x) of a sparse var-cov matrix
-### note: both the lower and upper triangular parts are returned (also for symmetric
-### matrices that only store one triangular part) and explicit zeros are removed (if drop0=TRUE)
-
-.sparsetrip <- function(x, drop0=TRUE) {
-   x <- as(as(as(x, "CsparseMatrix"), "generalMatrix"), "TsparseMatrix")
-   if (drop0) {
-      keep <- is.na(x@x) | x@x != 0
-      return(list(i=x@i[keep] + 1L, j=x@j[keep] + 1L, x=x@x[keep]))
-   } else {
-      return(list(i=x@i + 1L, j=x@j + 1L, x=x@x))
-   }
-}
-
-### function to find the connected components (i.e., the independent blocks) of
-### a symmetric sparse matrix based on the positions (i, j) of its non-zero elements
-### (returns for each row a label that is identical for all rows in the same block)
-
-.sparseblocks <- function(i, j, k) {
-   offdiag <- i != j
-   i <- i[offdiag]
-   j <- j[offdiag]
-   lab <- seq_len(k)
-   repeat {
-      li <- lab[i]
-      lj <- lab[j]
-      diff <- li != lj
-      if (!any(diff))
-         break
-      lo <- pmin(li[diff], lj[diff])
-      hi <- pmax(li[diff], lj[diff])
-      ord <- order(lo, decreasing=TRUE)
-      lab[hi[ord]] <- lo[ord] # link each block to the block with the smallest label it is connected to
-      repeat {
-         lab.new <- lab[lab]
-         if (identical(lab.new, lab))
-            break
-         lab <- lab.new
-      }
-   }
-   return(lab)
-}
-
-### check if a sparse var-cov matrix is positive definite (using the same check as
-### .chkpd(), but without turning the matrix into a dense matrix); since the eigenvalues
-### of a matrix that can be permuted into block-diagonal form are the eigenvalues of the
-### blocks, .chkpd() can be applied to each block separately
+### check if a sparse var-cov matrix is positive definite without turning it into a dense matrix;
+### the matrix is certified to be positive definite if the (sparse) Cholesky factorization of
+### V - delta*I succeeds, where delta exceeds the tolerance by a margin that accounts for the
+### rounding errors of the factorization and for those of the eigenvalues computed by .chkpd();
+### in all other cases (i.e., if V is not positive definite, if its smallest eigenvalue is
+### close to the tolerance, if V contains non-finite values, or if any of the steps fails),
+### the result is obtained with the original check of the dense matrix (via .chkpd())
 
 .chkpd.sparse <- function(x, tol=.Machine$double.eps) {
 
-   k <- nrow(x)
-   trip <- .sparsetrip(x)
-   lab <- .sparseblocks(trip$i, trip$j, k)
-   single <- tabulate(lab, nbins=k)[lab] == 1L
+   ispd <- tryCatch(.chkpd.sparse.cert(x, tol=tol), error=function(e) FALSE, warning=function(w) FALSE)
 
-   ispd <- TRUE
-
-   ### blocks consisting of a single element (eigenvalue is then the diagonal element)
-
-   if (any(single)) {
-      d <- numeric(k)
-      isdiag <- trip$i == trip$j
-      d[trip$i[isdiag]] <- trip$x[isdiag]
-      d <- d[single]
-      if (any(!is.finite(d))) # to throw the same error as eigen() for non-finite values
-         eigen(matrix(d[!is.finite(d)][1]), symmetric=TRUE, only.values=TRUE)
-      if (any(d <= tol))
-         ispd <- FALSE
+   if (isTRUE(ispd)) {
+      return(TRUE)
+   } else {
+      return(.chkpd(x, tol=tol))
    }
-
-   ### blocks consisting of multiple elements
-
-   if (any(!single)) {
-      multi <- which(!single)
-      rows  <- split(multi, lab[multi])
-      pos   <- integer(k)
-      pos[unlist(rows)] <- unlist(lapply(lengths(rows), seq_len))
-      inmulti <- which(!single[trip$i])
-      elems <- split(inmulti, factor(lab[trip$i[inmulti]], levels=names(rows)))
-      for (b in seq_along(rows)) {
-         sel <- elems[[b]]
-         xb <- matrix(0, nrow=length(rows[[b]]), ncol=length(rows[[b]]))
-         xb[cbind(pos[trip$i[sel]], pos[trip$j[sel]])] <- trip$x[sel]
-         if (!.chkpd(xb, tol=tol))
-            ispd <- FALSE
-      }
-   }
-
-   return(ispd)
 
 }
 
-### compute the checksum of a var-cov matrix (i.e., digest::digest(as.matrix(x))), but for
-### sparse matrices without first turning the matrix into a dense matrix; this is done by
-### directly constructing the serialized version of the dense matrix (which is then hashed)
-### based on the serialized version of a 1x1 matrix with the same attributes; if this does
-### not work for some reason, then the checksum is computed based on the dense matrix
+.chkpd.sparse.cert <- function(x, tol) {
 
-.digestV <- function(x) {
+   eps <- .Machine$double.eps
 
-   if (!inherits(x, "sparseMatrix"))
-      return(digest::digest(as.matrix(x)))
+   ### symmetric matrix based on the lower triangular part (as used by eigen() in .chkpd())
+
+   S <- forceSymmetric(as(x, "CsparseMatrix"), uplo="L")
+
+   if (!is(S, "dsCMatrix") || S@uplo != "L" || !all(is.finite(S@x)))
+      return(FALSE)
+
+   k <- nrow(S)
+
+   ### upper bound on the maximum absolute row sum of S (and hence on its largest absolute eigenvalue)
+
+   i <- S@i + 1L
+   j <- rep.int(seq_len(k), diff(S@p))
+   a <- abs(S@x)
+   nrm <- max(rowsum(a, i), 0) + max(rowsum(a[i != j], j[i != j], reorder=FALSE), 0)
+
+   ### error bound for the eigenvalues computed by eigen() (backward stable with error p(k)*eps*||V||;
+   ### we use p(k) = 10*k, which is very conservative) and the shift that is applied to V
+
+   band  <- 10 * k * eps * nrm
+   delta <- tol + 2 * band
+
+   ### Cholesky factorization of V - delta*I (with a fill-reducing permutation); this fails
+   ### (with an error or warning) when V - delta*I is not positive definite
+
+   R <- chol(forceSymmetric(S - Diagonal(k, delta), uplo="L"), pivot=TRUE)
+
+   if (!is(R, "dtCMatrix") || R@uplo != "U" || R@diag != "N" || nrow(R) != k ||
+       !all(is.finite(R@x)) || !all(diag(R) > 0))
+      return(FALSE)
+
+   ### the computed factor is the exact factor of V - delta*I + E with |E| <= gamma*|R'||R|, where
+   ### gamma is approx. (m+1)*eps (with m the maximum number of non-zero elements in the columns of R)
+   ### (note: the factor 4 makes this bound conservative), so the smallest eigenvalue of V is at least
+   ### delta - ||E|| - eps*(nrm+delta) (the last term accounts for rounding when subtracting delta)
+
+   aR  <- abs(R)
+   err <- 4 * (max(diff(R@p)) + 1) * eps * max(crossprod(aR, rowSums(aR))) + eps * (nrm + delta)
+
+   ### then all eigenvalues of V exceed tol + band, so all eigenvalues computed by .chkpd() exceed tol
+
+   return(err < band)
+
+}
+
+### compute the checksum of a var-cov matrix (i.e., digest::digest(as.matrix(x))), but for a
+### (large and sufficiently sparse) sparse matrix of type double without first turning it into a
+### dense matrix; this is done by directly constructing the serialized version of the dense matrix
+### (which is then hashed) based on the serialized version of a 1x1 matrix with the same attributes;
+### in all other cases (or if any of the steps fails), the checksum is computed as before
+
+.digestV <- function(x, mink=500L) {
 
    k <- nrow(x)
-   n <- as.double(k) * k
 
-   if (k == 0L || ncol(x) != k || n > .Machine$integer.max)
-      return(digest::digest(as.matrix(x)))
+   if (inherits(x, "sparseMatrix") && k >= mink && ncol(x) == k && as.double(k) * k <= .Machine$integer.max) {
+      out <- tryCatch(.digestV.sparse(x, k), error=function(e) NULL, warning=function(w) NULL)
+      if (is.character(out))
+         return(out)
+   }
+
+   return(digest::digest(as.matrix(x)))
+
+}
+
+.digestV.sparse <- function(x, k) {
+
+   ### only worth it when the number of elements to be filled in is small relative to the size of the
+   ### dense matrix (note: symmetric matrices store only one triangular part)
+
+   nx <- if (.hasSlot(x, "x")) length(x@x) else 0
+   if (nx * (1 + is(x, "symmetricMatrix")) + k > k * k / 16)
+      return(NULL)
+
+   ### stored elements (in compressed column format)
+   ### note: duplicate elements of a matrix in triplet format are summed, which as.matrix() might do in a
+   ### different order, and the bit patterns of NA/NaN and -0 can change when creating the dense matrix, so
+   ### these (unusual) cases are handled as before
+
+   y <- as(x, "CsparseMatrix")
+   if (!is(y, "dsparseMatrix") || (is(x, "TsparseMatrix") && length(x@x) != length(y@x)))
+      return(NULL)
+   if (is(y, "triangularMatrix"))
+      y <- as(y, "generalMatrix") # turns a unit diagonal into stored elements
+   sym <- is(y, "symmetricMatrix")
+   if (!(is(y, "dgCMatrix") || is(y, "dsCMatrix")) || anyNA(y@x))
+      return(NULL)
+   zero <- which(y@x == 0)
+   if (any(1/y@x[zero] < 0))
+      return(NULL)
 
    x1 <- as.matrix(x[1,1,drop=FALSE])
    ref <- digest::digest(x1)
@@ -151,30 +157,47 @@
       }
    }
 
-   ns <- length(tmpl)
    int2raw <- function(z) writeBin(as.integer(z), raw(), size=4, endian="big")
 
-   if (is.null(tmpl) || !identical(attributes(x1), list(dim=c(1L,1L))) || typeof(x1) != "double" ||
-       ns < hlen + 28L || !identical(tmpl[(hlen+5L):(hlen+8L)], int2raw(1L)) ||
-       !identical(tmpl[(ns-11L):ns], int2raw(c(1L,1L,254L))))
-      return(digest::digest(as.matrix(x)))
+   if (is.null(tmpl) || !identical(attributes(x1), list(dim=c(1L,1L))) || typeof(x1) != "double")
+      return(NULL)
+
+   ns <- length(tmpl)
+
+   if (ns < hlen + 28L || !identical(tmpl[(hlen+5L):(hlen+8L)], int2raw(1L)) || !identical(tmpl[(ns-11L):ns], int2raw(c(1L,1L,254L))))
+      return(NULL)
 
    ### construct the serialized version of the dense kxk matrix (zero bytes correspond to values of 0)
 
    attrs <- tmpl[(hlen+17L):ns]
    na <- length(attrs)
    attrs[(na-11L):(na-4L)] <- int2raw(c(k,k))
-   out <- raw(hlen + 8 + 8*n + na)
+   out <- raw(hlen + 8 + 8*k*k + na)
    out[seq_len(hlen+4L)] <- tmpl[seq_len(hlen+4L)]
    out[hlen + 5:8] <- int2raw(k*k)
-   out[hlen + 8 + 8*n + seq_len(na)] <- attrs
+   out[hlen + 8 + 8*k*k + seq_len(na)] <- attrs
 
-   ### fill in the stored values (in column-major order; also explicitly stored zeros, since these could be -0)
+   ### fill in the stored values (in column-major order);
+   ### for a symmetric matrix, the values are also filled in at the mirrored positions (off the diagonal)
 
-   trip <- .sparsetrip(x, drop0=FALSE)
-   if (length(trip$x) > 0L) {
-      start <- hlen + 8 + 8 * ((trip$j - 1) * k + (trip$i - 1))
-      out[rep(start, each=8) + 1:8] <- writeBin(trip$x, raw(), size=8, endian="big")
+   i <- y@i
+   j <- rep.int(seq_len(k) - 1L, diff(y@p))
+
+   for (half in seq_len(1L + sym)) {
+      if (half == 1L) {
+         start <- hlen + 8 + 8 * (j * as.double(k) + i)
+         vals  <- y@x
+      } else {
+         off   <- which(i != j)
+         start <- hlen + 8 + 8 * (i[off] * as.double(k) + j[off])
+         vals  <- y@x[off]
+      }
+      nv <- length(vals)
+      if (nv > 0L) {
+         bytes <- writeBin(vals, raw(), size=8, endian="big")
+         for (b in 1:8) # byte by byte to keep the size of the temporary objects small
+            out[start + b] <- bytes[seq.int(b, by=8L, length.out=nv)]
+      }
    }
 
    return(digest::digest(out, serialize=FALSE, skip=14))
