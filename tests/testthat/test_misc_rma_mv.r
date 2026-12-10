@@ -149,4 +149,75 @@ test_that("rma.mv() correctly handles 'beta' argument", {
 
 })
 
+test_that(".chkpd() gives the same result for sparse and dense matrices", {
+
+   B <- function(rho, s=1) s * matrix(c(1,rho,rho,1), nrow=2)
+   mats <- list(bldiag(B(.5), B(.5)), bldiag(B(.5), B(1)), bldiag(B(.5), B(1.2)), matrix(7, 2, 2), diag(c(1,-1,1)),
+                bldiag(B(.5), B(.5, 1e-12)), bldiag(B(.5), B(1, 1e-12)), bldiag(B(.5), B(.5, 1e12)), bldiag(B(.5), B(1, 1e12)),
+                bldiag(B(.5), B(.5))[c(1,3,2,4),c(1,3,2,4)], bldiag(B(.5), B(1))[c(1,3,2,4),c(1,3,2,4)])
+   ispd <- c(TRUE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, TRUE, FALSE)
+
+   for (i in seq_along(mats)) {
+      V <- mats[[i]]
+      expect_identical(metafor:::.chkpd(V), ispd[i])
+      expect_identical(metafor:::.chkpd(Matrix(V, sparse=TRUE)), ispd[i])
+      expect_identical(metafor:::.chkpd(as(as(Matrix(V, sparse=TRUE), "generalMatrix"), "TsparseMatrix")), ispd[i])
+   }
+
+   expect_identical(metafor:::.chkpd(Diagonal(3, c(1,0,1))), FALSE)
+   expect_identical(metafor:::.chkpd(Diagonal(3)), TRUE)
+   expect_identical(metafor:::.chkpd(Diagonal(2, c(3,4)), tol=3), FALSE)
+   expect_identical(metafor:::.chkpd(Diagonal(2, c(1e-18,1)), tol=0), TRUE)
+
+})
+
+test_that("checksum of V does not depend on how V is stored", {
+
+   V <- matrix(c(2,.5,0,.5,1,0,0,0,3), nrow=3)
+   chksum <- metafor:::.digestV(V)
+   expect_identical(metafor:::.digestV(Matrix(V, sparse=TRUE)), chksum)
+   expect_identical(metafor:::.digestV(Matrix(V, sparse=FALSE)), chksum)
+   expect_identical(metafor:::.digestV(Diagonal(3, c(1,0,2))), metafor:::.digestV(diag(c(1,0,2))))
+   expect_identical(metafor:::.digestV(Diagonal(3)), metafor:::.digestV(diag(3)))
+   expect_identical(metafor:::.digestV(matrix(c(2L,1L,1L,1L), nrow=2)), metafor:::.digestV(matrix(c(2,1,1,1), nrow=2)))
+   S <- new("dgCMatrix", Dim=c(2L,2L), i=0:1, p=c(a=0L,b=1L,c=2L), x=c(2,3))
+   expect_identical(metafor:::.digestV(S), metafor:::.digestV(diag(c(2,3))))
+   expect_false(identical(metafor:::.digestV(V*1.01), chksum))
+
+})
+
+test_that("anova() works for sparse and dense V", {
+
+   dat <- dat.berkey1998
+   V <- vcalc(vi=1, cluster=author, rvars=c(v1i, v2i), data=dat)
+
+   res1 <- rma.mv(yi, V, mods = ~ 0 + outcome, random = ~ outcome | trial, struct="UN", data=dat, method="ML", sparse=TRUE)
+   res0 <- rma.mv(yi, V, random = ~ outcome | trial, struct="UN", data=dat, method="ML", sparse=FALSE)
+   lrt  <- anova(res1, update(res0, sparse=TRUE))$LRT
+   expect_equivalent(anova(res1, res0)$LRT, lrt, tolerance=.tol[["test"]])
+
+   ### models saved with older versions (where chksumV used as.matrix(V)) still compare cleanly when V is stored
+   res0.old <- res0
+   res0.old$chksumV <- digest::digest(as.matrix(res0$V))
+   expect_equivalent(anova(res1, res0.old)$LRT, lrt, tolerance=.tol[["test"]])
+   res0.min <- rma.mv(yi, V, random = ~ outcome | trial, struct="CS", data=dat, method="ML", sparse=TRUE, outlist="minimal")
+   expect_equivalent(anova(res0.old, res0.min)$LRT, anova(res0, res0.min)$LRT, tolerance=.tol[["test"]])
+   res0.old$V <- NULL
+   expect_error(anova(res1, res0.old), "not equal")
+
+   res0 <- rma.mv(yi, V*1.01, random = ~ outcome | trial, struct="UN", data=dat, method="ML", sparse=FALSE)
+   expect_error(anova(res1, res0), "not equal")
+
+})
+
+test_that("rma.mv() warns when V is not positive definite (sparse and dense)", {
+
+   dat <- dat.berkey1998
+   V <- vcalc(vi=1, cluster=author, rvars=c(v1i, v2i), data=dat)
+   V[1,2] <- V[2,1] <- sqrt(V[1,1] * V[2,2])
+   expect_warning(rma.mv(yi, V, mods = ~ 0 + outcome, random = ~ outcome | trial, struct="UN", data=dat, sparse=TRUE), "positive definite")
+   expect_warning(rma.mv(yi, V, mods = ~ 0 + outcome, random = ~ outcome | trial, struct="UN", data=dat, sparse=FALSE), "positive definite")
+
+})
+
 rm(list=ls())
