@@ -12,6 +12,8 @@
 
 - fixed incorrect handling of a variable specified via the `order` argument in `forest.rma()` when `subset` was specified for the fitted model
 
+- `emmprep()` now supports models with redundant predictors and preserves nonestimable results
+
 - improved the documentation a bit
 
 # metafor 5.2-1 (2026-09-15)

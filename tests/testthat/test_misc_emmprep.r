@@ -71,4 +71,27 @@ test_that("emmprep() gives correct results for the r-to-z transformation.", {
 
 })
 
+test_that("emmprep() preserves estimability for rank-deficient models.", {
+
+   skip_if_not_installed("emmeans")
+
+   dat <- escalc(measure="RR", ai=tpos, bi=tneg, ci=cpos, di=cneg, data=dat.bcg)
+   dat$acat <- factor(dat$ablat < 40, labels=c("high", "low"))
+   dat$era <- factor(1+as.integer((dat$year-1940)/15), labels=c("early", "mid", "late"))
+   res <- suppressWarnings(rma(yi, vi, mods=~ acat*era, data=dat))
+   pred <- predict(res)
+   grid <- expand.grid(acat=levels(dat$acat), era=levels(dat$era))
+
+   for (sav in list(emmprep(res), emmprep(res, data=grid))) {
+      tmp <- as.data.frame(emmeans::emmeans(sav, ~ acat*era))
+      rows <- match(paste(tmp$acat, tmp$era), paste(dat$acat, dat$era))
+      expect_equal(sum(is.na(rows)), 1L)
+      expect_equal(tmp$emmean, pred$pred[rows])
+      expect_equal(tmp$SE, pred$se[rows])
+   }
+
+   expect_error(emmprep(res, data=grid[grid$era != "early",]), "same model matrix columns")
+
+})
+
 rm(list=ls())

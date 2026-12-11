@@ -7,9 +7,6 @@ emmprep <- function(x, verbose=FALSE, ...) {
    if (!requireNamespace("emmeans", quietly=TRUE))
       stop(mstyle$stop("Please install the 'emmeans' package to use this function."))
 
-   if (any(x$coef.na))
-      stop(mstyle$stop("Cannot use function when some redundant predictors were dropped from the model."))
-
    ### check if a formula is available
 
    formula <- formula(x)
@@ -42,7 +39,9 @@ emmprep <- function(x, verbose=FALSE, ...) {
 
    ### get data and apply subsetting / removal of missings as needed
 
-   if (is.null(ddd$data)) {
+   rank.deficient <- any(x$coef.na)
+
+   if (is.null(ddd$data) || rank.deficient) {
 
       dat <- x$data
 
@@ -54,11 +53,29 @@ emmprep <- function(x, verbose=FALSE, ...) {
 
       dat <- dat[x$not.na,,drop=FALSE]
 
-   } else {
+   }
 
+   if (rank.deficient) {
+      # qdrg() needs NA coefficients and the fitted design to check estimability.
+      X <- model.matrix(formula, data=droplevels(dat), contrasts.arg=ddd$contrasts)
+      cn <- colnames(X)
+      if (!all(names(b) %in% cn) || !isTRUE(all.equal(X[,names(b),drop=FALSE], x$X, check.attributes=FALSE)))
+         stop(mstyle$stop("Cannot align the fitted design with the reference grid."))
+      if (!is.null(ddd$data)) {
+         ref <- model.matrix(formula, data=droplevels(ddd$data), contrasts.arg=ddd$contrasts)
+         if (!identical(colnames(ref), cn))
+            stop(mstyle$stop("The fitted and reference data must use the same model matrix columns."))
+      }
+      if (is.null(ddd$qr))
+         ddd$qr <- qr(X)
+      b <- setNames(b[cn], cn)
+      cn <- cn[!is.na(b)]
+      vb <- vb[cn,cn,drop=FALSE]
+   }
+
+   if (!is.null(ddd$data)) {
       dat <- ddd$data
       ddd$data <- NULL
-
    }
 
    ### set the degrees of freedom (use minimum value if there are multiple)
