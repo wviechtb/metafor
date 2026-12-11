@@ -25,6 +25,19 @@
 
 ############################################################################
 
+### function to compute a checksum of V (used by anova() to check that two models use the same V)
+### note: V is put into a canonical sparse form, so that the checksum does not depend on how V is stored
+### and so that a sparse V does not have to be turned into a dense matrix
+
+.digestV <- function(V) {
+   if (is.matrix(V))
+      V <- unclass(V) # remove class of a regular matrix (e.g., 'vcovmat')
+   V <- drop0(as(as(as(V, "CsparseMatrix"), "generalMatrix"), "dMatrix"))
+   return(digest::digest(lapply(list(dim(V), V@i, V@p, V@x), as.vector)))
+}
+
+############################################################################
+
 ### function to check vccon elements
 
 .chkvccon <- function(ids, vcvals) {

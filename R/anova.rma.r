@@ -535,6 +535,13 @@ anova.rma <- function(object, object2, btt, X, att, Z, rhs, adjust, digits, refi
       if (is.null(df)) {
 
          if (inherits(object, "rma.mv")) {
+            ### chksumV was computed differently in older versions, so recompute it from V (if available) when it differs
+            if (identical(model.f$chksumyi, model.r$chksumyi) && !identical(model.f$chksumV, model.r$chksumV)) {
+               if (!is.null(model.f[["V"]]))
+                  model.f$chksumV <- .digestV(model.f[["V"]])
+               if (!is.null(model.r[["V"]]))
+                  model.r$chksumV <- .digestV(model.r[["V"]])
+            }
             if (!identical(model.f$chksumyi, model.r$chksumyi) || !identical(model.f$chksumV, model.r$chksumV))
                stop(mstyle$stop("The observed outcomes and/or sampling variances/covariances are not equal in the full and reduced model."))
          }
