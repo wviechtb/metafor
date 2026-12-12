@@ -6,6 +6,8 @@
 
 - can now also pass just a vector of sampled values to `preddist`
 
+- added argument `newdata` to `predict.rma()` and `predict.rma.ls()` to specify a data frame from which the new moderator (and scale) values are constructed for models fitted with a formula and the `data` argument; `newmods` and `newscale` work as before
+
 - added `predtype="t<df>"` to manually specify the degrees of freedom for the prediction interval
 
 - added measures `"POMPROM"` and `"POMPROMC"`
