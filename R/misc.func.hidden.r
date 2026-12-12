@@ -219,6 +219,100 @@
    length(attr(tt, "term.labels")) == 0L && attr(tt, "intercept") == 1L
 }
 
+### function to construct the model matrix for the 'newdata' argument of predict() from the formula and data stored in the model object
+### (type="mods" for the moderators in the location part, type="scale" for the scale variables of location-scale models)
+### the terms (including the data-dependent parts of ns(), poly(), scale(), etc.), factor levels, and contrasts are taken from the
+### data used for model fitting; the returned matrix does not include the intercept (predict() adds it where needed)
+
+.get.newdata.mm <- function(x, newdata, type="mods") {
+
+   mstyle <- .get.mstyle()
+
+   if (type == "mods") {
+      fml     <- x$formula.mods
+      X.f     <- x$X.f
+      coef.na <- x$coef.na
+      int.chk <- x$int.incl
+      txt     <- "moderator"
+   } else {
+      fml     <- x$formula.scale
+      X.f     <- x$Z.f
+      coef.na <- x$coef.na.Z
+      int.chk <- x$Z.int.incl
+      txt     <- "scale"
+   }
+
+   if (!inherits(fml, "formula") || is.null(x$data))
+      stop(mstyle$stop(paste0("Argument 'newdata' can only be used for models fitted with a ", txt, " formula and the 'data' argument (use '", ifelse(type == "mods", "newmods", "newscale"), "' instead).")), call.=FALSE)
+
+   if (!is.data.frame(newdata))
+      stop(mstyle$stop(paste0("Argument 'newdata' should be a data frame, but is of class '", class(newdata)[1], "'.")), call.=FALSE)
+
+   # model frame for the data used for model fitting (done as in rma.uni() and rma.mv(), so before subsetting and removal of NAs)
+   # terms(mf) includes the 'predvars' attribute, which stores for example the knots and basis coefficients used by ns() and poly()
+
+   mf0 <- try(model.frame(fml, data=x$data, na.action=na.pass), silent=TRUE)
+
+   if (inherits(mf0, "try-error"))
+      stop(mstyle$stop(paste0("Could not reconstruct the model frame from the data stored in the model object (", ifelse(type == "mods", "newmods", "newscale"), " could be used instead).")), call.=FALSE)
+
+   tt   <- terms(mf0)
+   vars <- all.vars(tt)
+
+   if (!all(is.element(vars, names(x$data))))
+      stop(mstyle$stop(paste0("Not all variables in the ", txt, " formula are part of the data stored in the model object (", ifelse(type == "mods", "newmods", "newscale"), " could be used instead).")), call.=FALSE)
+
+   if (!all(is.element(vars, names(newdata))))
+      stop(mstyle$stop(paste0("Cannot find variable(s) in 'newdata': ", paste(setdiff(vars, names(newdata)), collapse=", "), ".")), call.=FALSE)
+
+   xlev <- .getXlevels(tt, mf0)
+   mm0  <- model.matrix(tt, mf0)
+   cntr <- attr(mm0, "contrasts")
+
+   # apply the same steps as in rma.uni() and rma.mv() (subsetting, dropping of redundant predictors, handling of the intercept)
+   # and check that this yields the model matrix stored in the object
+
+   if (!is.null(x$subset))
+      mm0 <- mm0[x$subset,,drop=FALSE]
+
+   if (any(coef.na))
+      mm0 <- mm0[,!coef.na,drop=FALSE]
+
+   not.na <- if (is.null(x$not.na)) rep(TRUE, nrow(mm0)) else x$not.na
+
+   if (nrow(mm0) != nrow(X.f) || length(not.na) != nrow(mm0))
+      stop(mstyle$stop(paste0("The model matrix reconstructed from the data stored in the model object does not match the one used for model fitting (", ifelse(type == "mods", "newmods", "newscale"), " could be used instead).")), call.=FALSE)
+
+   is.int <- apply(mm0[not.na,,drop=FALSE], 2, .is.intercept)
+
+   if (any(is.int)) {
+      mm0.chk <- cbind(1, mm0[,!is.int,drop=FALSE])
+   } else {
+      mm0.chk <- mm0
+   }
+
+   if (any(is.int) != int.chk || !identical(dim(mm0.chk), dim(X.f)) || !isTRUE(all.equal(c(unname(mm0.chk)), c(unname(X.f)), tolerance=1e-8)))
+      stop(mstyle$stop(paste0("The model matrix reconstructed from the data stored in the model object does not match the one used for model fitting (", ifelse(type == "mods", "newmods", "newscale"), " could be used instead).")), call.=FALSE)
+
+   # evaluate the terms on 'newdata' (using the levels and contrasts from the model fitting data)
+
+   mf1 <- try(model.frame(tt, newdata, na.action=na.pass, xlev=xlev), silent=TRUE)
+
+   if (inherits(mf1, "try-error"))
+      stop(mstyle$stop(paste0("Could not construct the model matrix from 'newdata': ", sub("\n$", "", conditionMessage(attr(mf1, "condition"))))), call.=FALSE)
+
+   mm1 <- model.matrix(tt, mf1, contrasts.arg=cntr)
+
+   if (any(coef.na))
+      mm1 <- mm1[,!coef.na,drop=FALSE]
+
+   mm1 <- mm1[,!is.int,drop=FALSE]
+   colnames(mm1) <- NULL
+
+   return(mm1)
+
+}
+
 ### function to test whether a vector is a dummy variable (i.e., consists of only 0s and 1s)
 
 .is.dummy <- function(x, eps=1e-08)

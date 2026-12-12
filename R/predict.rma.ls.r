@@ -1,5 +1,5 @@
 predict.rma.ls <- function(object, newmods, intercept, addx=FALSE, newscale, addz=FALSE,
-                           prob, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, ...) {
+                           prob, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, newdata, ...) {
 
    #########################################################################
 
@@ -34,6 +34,9 @@ predict.rma.ls <- function(object, newmods, intercept, addx=FALSE, newscale, add
 
    if (missing(newscale))
       newscale <- NULL
+
+   if (missing(newdata))
+      newdata <- NULL
 
    if (missing(prob))
       prob <- NULL
@@ -73,6 +76,18 @@ predict.rma.ls <- function(object, newmods, intercept, addx=FALSE, newscale, add
       }
    } else {
       stop(mstyle$stop("Unknown option specified for the 'predtype' argument."))
+   }
+
+   if (!is.null(newdata)) {
+
+      if (!is.null(newmods) || !is.null(newscale))
+         stop(mstyle$stop("Cannot specify 'newdata' together with 'newmods' or 'newscale'."))
+
+      # for intercept-only location (scale) models, newmods=1 (newscale=1) yields the predicted intercept
+
+      newmods  <- if (x$int.only)   1 else .get.newdata.mm(x, newdata, type="mods")
+      newscale <- if (x$Z.int.only) 1 else .get.newdata.mm(x, newdata, type="scale")
+
    }
 
    if (!is.null(newmods) && x$int.only && !(x$int.only && identical(newmods, 1)))

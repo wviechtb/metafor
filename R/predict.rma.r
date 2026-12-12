@@ -1,5 +1,5 @@
 predict.rma <- function(object, newmods, intercept, tau2.levels, gamma2.levels, hetvar, prob,
-                        addx=FALSE, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, ...) {
+                        addx=FALSE, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, newdata, ...) {
 
    #########################################################################
 
@@ -25,6 +25,9 @@ predict.rma <- function(object, newmods, intercept, tau2.levels, gamma2.levels, 
 
    if (missing(newmods))
       newmods <- NULL
+
+   if (missing(newdata))
+      newdata <- NULL
 
    if (missing(intercept)) {
       intercept <- x$intercept
@@ -100,6 +103,18 @@ predict.rma <- function(object, newmods, intercept, tau2.levels, gamma2.levels, 
 
    if (x$int.only && !is.null(newmods))
       stop(mstyle$stop("Cannot specify new moderator values for models without moderators."))
+
+   if (!is.null(newdata)) {
+
+      if (!is.null(newmods))
+         stop(mstyle$stop("Cannot specify both 'newmods' and 'newdata'."))
+
+      if (x$int.only)
+         stop(mstyle$stop("Cannot specify 'newdata' for models without moderators."))
+
+      newmods <- .get.newdata.mm(x, newdata)
+
+   }
 
    rnames <- NULL
 
