@@ -2192,6 +2192,20 @@
 
 .chkpd <- function(x, tol=.Machine$double.eps, corr=FALSE, nearpd=FALSE) {
 
+   ### for a sparse matrix, try a (sparse) Cholesky factorization of x - shift*I as a fast check for
+   ### positive definiteness (like eigen() below, using the lower triangular part); if this fails
+   ### (e.g., if x is not positive definite, nearly singular, or has non-finite values), fall back to eigen()
+
+   if (!nearpd && inherits(x, "sparseMatrix")) {
+      S <- as(x, "dMatrix")
+      if (all(is.finite(S@x))) {
+         S <- forceSymmetric(S, uplo="L")
+         shift <- tol + 10 * nrow(S) * .Machine$double.eps * max(abs(diag(S)), 0)
+         if (!inherits(try(suppressWarnings(chol(S - Diagonal(nrow(S), shift), pivot=TRUE)), silent=TRUE), "try-error"))
+            return(TRUE)
+      }
+   }
+
    if (any(eigen(x, symmetric=TRUE, only.values=TRUE)$values <= tol)) {
       ispd <- FALSE
       if (nearpd) {
