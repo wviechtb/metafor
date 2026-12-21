@@ -345,7 +345,8 @@
 
    }
 
-   sig <- digest::digest(as.vector(yi))
+   yi <- as.vector(yi)
+   sig <- digest::digest(yi)
    yichecks <- .getfromenv("yichecks")
 
    if (!is.element(sig, yichecks) && !is.na(cutoff)) {
@@ -355,13 +356,14 @@
          if (!is.null(addtxt))
             txt <- paste0(txt, "\n", addtxt)
          warning(mstyle$warning(txt), call.=FALSE)
-         tmp <- .getfromenv("runyicheck", default=list())
-         tmp[[measure]] <- FALSE
-         yichecks <- head(c(sig, yichecks), 100) # so that yichecks doesn't grow indefinitely (e.g., in simulation studies)
-         try(assign("yichecks", yichecks, envir=.metafor), silent=TRUE)
       }
 
    }
+
+   yichecks <- unique(head(c(sig, yichecks), 1000)) # so that yichecks doesn't grow indefinitely (e.g., in simulation studies)
+   try(assign("yichecks", yichecks, envir=.metafor), silent=TRUE)
+
+   return()
 
 }
 

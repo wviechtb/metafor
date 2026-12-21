@@ -348,7 +348,7 @@ cvvc=FALSE, sparse=FALSE, verbose=FALSE, digits, control, ...) {
 
    ### check for unusually large estimates for a given measure; TODO: would need a 'measure' argument, but not sure if this really should be added
 
-   #.chkyisize(as.vector(yi), measure=measure, cutoff=cutoff)
+   #.chkyisize(yi, measure=measure, cutoff=cutoff)
 
    ### some checks on V (and turn V into a diagonal matrix if it is a column/row vector)
 
