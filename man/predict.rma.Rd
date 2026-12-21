@@ -8,10 +8,10 @@
 }
 \usage{
 \method{predict}{rma}(object, newmods, intercept, tau2.levels, gamma2.levels, hetvar, prob,
-        addx=FALSE, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, \dots)
+        addx=FALSE, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, newdata, \dots)
 
 \method{predict}{rma.ls}(object, newmods, intercept, addx=FALSE, newscale, addz=FALSE,
-        prob, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, \dots)
+        prob, level, adjust=FALSE, digits, transf, targs, vcov=FALSE, newdata, \dots)
 }
 \arguments{
    \item{object}{an object of class \code{"rma"} or \code{"rma.ls"}.}
@@ -30,6 +30,7 @@
    \item{transf}{optional argument to specify a function to transform the predicted values and interval bounds (e.g., \code{transf=exp}; see also \link{transf}). If unspecified, no transformation is used.}
    \item{targs}{optional arguments needed by the function specified under \code{transf}.}
    \item{vcov}{logical to specify whether the variance-covariance matrix of the predicted values should also be returned (the default is \code{FALSE}). Ignored when using the \code{transf} argument.}
+   \item{newdata}{optional data frame with the moderator (and for location-scale models, the scale) variables for which the predicted values should be calculated. Can be used instead of \code{newmods} (and \code{newscale}) for models fitted with a formula and the \code{data} argument. See \sQuote{Details}.}
    \item{\dots}{other arguments.}
 }
 \details{
@@ -50,6 +51,8 @@
    When using the \code{newmods} argument for mixed-effects models that were fitted with the \code{\link{rma.mv}} function, if the model includes multiple \mjseqn{\tau^2} (and multiple \mjseqn{\gamma^2}) values, then one must use the \code{tau2.levels} (and \code{gamma2.levels}) argument to specify the levels of the inner factor(s) (i.e., a vector of length \mjeqn{k_{new}}{k_new}) to obtain the appropriate prediction interval(s). Alternatively, one can use the \code{hetvar} argument to specify a vector with the amount of heterogeneity for the predicted values.
 
    For location-scale models fitted with the \code{\link{rma.uni}} function, one can use \code{newmods} to specify the values of the \mjseqn{p'} moderator variables included in the model and \code{newscale} to specify the values of the \mjseqn{q'} scale variables included in the model. Whenever \code{newmods} is specified, the function computes predicted effects for the specified moderators values. To obtain the corresponding prediction intervals, one must also specify the corresponding \code{newscale} values. If only \code{newscale} is specified (and not \code{newmods}), the function computes the predicted log-transformed \mjseqn{\tau^2} values (when using a log link) for the specified scale values. By setting \code{transf=exp}, one can then obtain the predicted \mjseqn{\tau^2} values.
+
+   Instead of constructing the matrix for \code{newmods} manually, one can use the \code{newdata} argument for models that were fitted with a moderator formula (via \code{mods} or \code{yi}) and the \code{data} argument. This must be a data frame that includes the variables used in the formula, from which the function then constructs the model matrix as \code{\link[stats]{predict.lm}} does. Factors (or character variables) must only include levels that were present in the data used for model fitting, and data-dependent terms (e.g., \code{\link[splines]{ns}}, \code{\link[stats]{poly}}, or \code{\link[base]{scale}}) are evaluated using the same knots, basis coefficients, centers, and scales as in the fitted model. The function reconstructs the model matrix from the data stored in the model object and checks that it is identical to the one used for model fitting (an error is given otherwise). For this reason, \code{newdata} cannot be used for models fitted without the \code{data} argument or for models where a matrix was passed to \code{mods} (or \code{scale}); use \code{newmods} (and \code{newscale}) then. The intercept is handled as described above for \code{newmods} (including the \code{intercept} argument). Rows of \code{newdata} with missing values in the variables used in the formula lead to missing predicted values, which are dealt with as for \code{newmods} (depending on \code{na.action}). The \code{newdata} argument cannot be combined with \code{newmods} (or \code{newscale}). For location-scale models, both the moderator and scale variables are taken from \code{newdata}, so that prediction intervals are also obtained.
 
    When computing multiple predicted values, one can set \code{adjust=TRUE} to obtain confidence/prediction intervals whose width is adjusted based on a Bonferroni correction (e.g., instead of 95\% CIs, the function provides (100-5/\mjeqn{k_{new}}{k_new})\% CIs, where \mjeqn{k_{new}}{k_new} denotes the number of predicted values computed).
 }
@@ -165,5 +168,13 @@ predict(res, newmods=c(30, 0, 1), addx=TRUE) # for systematic allocation
 predict(res, newmods=c(sys=0, ran=0, abl=30))
 predict(res, newmods=c(sys=0, ran=1, abl=30))
 predict(res, newmods=c(sys=1, ran=0, abl=30))
+
+### same predictions using a data frame (no need to specify the contrast variables)
+dat.new <- data.frame(ablat=c(30,30,30), alloc=c("alternate","random","systematic"))
+predict(res, newdata=dat.new)
+
+### with a data-dependent term (the knots are those of the fitted model)
+res <- rma(yi, vi, mods = ~ poly(ablat, 2), data=dat)
+predict(res, newdata=data.frame(ablat=c(10,30,50)), transf=exp)
 }
 \keyword{models}
