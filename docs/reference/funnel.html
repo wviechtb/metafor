@@ -29,7 +29,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">metafor</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">5.3-6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">5.3-7</span>
       </span>
     </div>
 
@@ -164,7 +164,7 @@
 <dd><p>optional arguments needed by the function specified via <code>atransf</code>.</p></dd>
 
    <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
-<dd><p>optional integer to specify the number of decimal places to which the tick mark labels of the x- and y-axis should be rounded. Can also be a vector of two integers, the first to specify the number of decimal places for the x-axis, the second for the y-axis labels (e.g., <code>digits=c(2,3)</code>). If unspecified, the function tries to set the argument to some sensible values.</p></dd>
+<dd><p>optional integer to specify the number of decimal places to which the tick mark labels of the x- and y-axis should be rounded. Can also be a vector of two integers (or a list with two elements), the first to specify the number of decimal places for the x-axis, the second for the y-axis labels (e.g., <code>digits=c(2L,3L)</code>). Trailing zeros after the decimal mark are dropped. However, when specifying doubles (e.g., <code>digits=c(2,3)</code>), then trailing zeros are preserved. If unspecified, the function tries to set the argument to some sensible values.</p></dd>
 
    <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
 <dd><p>numeric value between 0 and 100 to specify the level of the pseudo confidence interval region (see <a href="misc-options.html">here</a> for details). For <code>"rma"</code> objects, the default is to take the value from the object. May also be a vector of values to obtain multiple regions (for contour-enhanced funnel plots). See ‘Examples’.</p></dd>

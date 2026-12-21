@@ -5,7 +5,7 @@ metafor: A Meta-Analysis Package for R
 [![R build status](https://github.com/wviechtb/metafor/workflows/R-CMD-check/badge.svg)](https://github.com/wviechtb/metafor/actions)
 [![Code Coverage](https://codecov.io/gh/wviechtb/metafor/branch/master/graph/badge.svg)](https://app.codecov.io/gh/wviechtb/metafor)
 [![CRAN Version](https://www.r-pkg.org/badges/version/metafor)](https://cran.r-project.org/package=metafor)
-[![devel Version](https://img.shields.io/badge/devel-5.3--6-brightgreen.svg)](https://www.metafor-project.org/doku.php/installation#development_version)
+[![devel Version](https://img.shields.io/badge/devel-5.3--7-brightgreen.svg)](https://www.metafor-project.org/doku.php/installation#development_version)
 [![Monthly Downloads](https://cranlogs.r-pkg.org/badges/metafor)](https://cranlogs.r-pkg.org/badges/metafor)
 [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/metafor)](https://cranlogs.r-pkg.org/badges/grand-total/metafor)
 
@@ -242,3 +242,13 @@ regplot(res, mod="ablat", pi=TRUE, xlab="Absolute Latitude",
 ## Meta
 
 The metafor package was written by [Wolfgang Viechtbauer](https://www.wvbauer.com/). It is licensed under the [GNU General Public License](https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt). For citation info, type `citation(package='metafor')` in R. To report any issues or bugs or to suggest enhancements to the package, please go [here](https://github.com/wviechtb/metafor/issues).
+
+## AI Use Policy
+
+Pull requests are currently disabled. If you would like to suggest improvements to the package, please do so by first opening an issue and starting a conversation.
+
+The use of AI tools for generating code is permitted as long as you have carefully reviewed and fully understand every line of contributed code and any existing code it affects. You are responsible for the correctness and quality of your contributions, regardless of how they were produced. If you suggest code that I do not fully understand, I will only consider incorporating it into the package if you can explain it to me so that I fully understand it (such a conversation is likely to take place via a video call).
+
+You must disclose whether AI tools were used in the development of your code contribution and, if so, which tools were used and how.
+
+When interacting with me, do not use AI to speak for you. AI-assisted translation and proofreading are permitted, but the substantive content of your communication must be your own. The use of AI agents to autonomously submit issues, responses, or pull requests is not permitted.

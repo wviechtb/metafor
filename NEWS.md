@@ -1,4 +1,4 @@
-# metafor 5.3-6 (2026-12-01)
+# metafor 5.3-7 (2026-12-21)
 
 - added `order="rev"` to `forest.rma()` and `forest.default()`
 
